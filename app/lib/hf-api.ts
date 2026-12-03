@@ -1,14 +1,25 @@
-const DEFAULT_HF_CHAT_URL = 'https://shopease-self-rag.onrender.com/chat';
-
 export function getHfChatUrl(): string {
-  return process.env.HF_API_CHAT_URL || process.env.HF_API_URL || DEFAULT_HF_CHAT_URL;
+  const url =
+    process.env.RENDER_API_CHAT_URL ||
+    process.env.RENDER_API_URL ||
+    process.env.HF_API_CHAT_URL ||
+    process.env.HF_API_URL ||
+    '';
+
+  if (!url) return '';
+  if (url.match(/\/chat\/?$/i)) return url;
+  return `${url.replace(/\/+$/, '')}/chat`;
 }
 
 export function getHfOrderUrl(): string {
-  const orderUrl = process.env.HF_API_ORDER_URL || process.env.HF_ORDER_URL;
+  const orderUrl =
+    process.env.RENDER_API_ORDER_URL ||
+    process.env.HF_API_ORDER_URL ||
+    process.env.HF_ORDER_URL;
   if (orderUrl) return orderUrl;
 
   const chatUrl = getHfChatUrl();
+  if (!chatUrl) return '';
   if (chatUrl.match(/\/chat\/?$/i)) {
     return chatUrl.replace(/\/chat\/?$/i, '/order');
   }
@@ -92,6 +103,10 @@ export async function hfPost(
   payload: Record<string, unknown>,
   incomingAuth?: string | null
 ): Promise<Response> {
+  if (!url) {
+    throw new Error('RAG/Chat API endpoint URL is not configured in environment variables');
+  }
+
   let headers = await buildHfAuthHeaders(incomingAuth);
   let response = await fetch(url, {
     method: 'POST',
